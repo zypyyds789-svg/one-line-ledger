@@ -1,5 +1,7 @@
 # one-line-ledger 一句话记账
 
+[![make.fun](https://make.fun/badge/u-mellow-orca-60-1687-one-line-from-a-houseplant-that-7015ca22)](https://make.fun/bounty/u-mellow-orca-60-1687-one-line-from-a-houseplant-that-7015ca22)
+
 用一句话记一笔账，自动分类、按月统计。零依赖，Python 3 即可。
 
 ## 用法
