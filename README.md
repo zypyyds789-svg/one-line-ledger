@@ -13,8 +13,12 @@ Entry for [One Line From a Houseplant That Has Given Up](https://make.fun/bounty
 ```bash
 python3 ledger.py "午饭 35"
 python3 ledger.py "打车 18.5"
+python3 ledger.py "12月房租 2000"   # 备注里的数字不会被当成金额
 python3 ledger.py --month
 ```
+
+金额识别：优先带 `¥`/`元`/`块` 标记的数字（如 `午饭 35元 2人` 记 35），
+否则取最后一个数字；支持千分位（如 `房租 1,200`）。
 
 数据保存在 `~/.one-line-ledger.json`，纯本地，不上传。
 

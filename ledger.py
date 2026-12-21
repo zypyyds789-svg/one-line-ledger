@@ -24,12 +24,27 @@ def save(rows):
     with open(DATA, "w", encoding="utf-8") as f:
         json.dump(rows, f, ensure_ascii=False, indent=2)
 
+_AMOUNT_RE = re.compile(
+    r"(¥|￥)?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(元|块钱|块)?"
+)
+
+def _find_amount(text):
+    """挑出真正的金额：优先带 ¥/元/块 标记的数字，否则取最后一个数字。
+
+    这样「12月房租 2000」记 2000 而不是 12，「午饭 35元 2人」记 35 而不是 2。
+    """
+    matches = list(_AMOUNT_RE.finditer(text))
+    if not matches:
+        return None
+    marked = [m for m in matches if m.group(1) or m.group(3)]
+    return (marked or matches)[-1]
+
 def parse(text):
-    m = re.search(r"(\d+(?:\.\d+)?)", text)
+    m = _find_amount(text)
     if not m:
         raise ValueError("没找到金额，例如：ledger.py \"午饭 35\"")
-    amount = float(m.group(1))
-    note = (text[:m.start()] + text[m.end():]).strip(" ，,元块")
+    amount = float(m.group(2).replace(",", ""))
+    note = re.sub(r"\s+", " ", text[:m.start()] + text[m.end():]).strip(" ，,。")
     category = "其他"
     for cat, words in CATEGORIES.items():
         if any(w in note for w in words):
