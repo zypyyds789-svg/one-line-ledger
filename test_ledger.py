@@ -2,7 +2,7 @@
 """ledger.parse 的单元测试：python3 -m unittest test_ledger -v"""
 import unittest
 
-from ledger import parse
+from ledger import monthly_summary, parse
 
 
 class ParseTest(unittest.TestCase):
@@ -43,6 +43,28 @@ class ParseTest(unittest.TestCase):
     def test_no_amount_raises(self):
         with self.assertRaises(ValueError):
             parse("午饭")
+
+
+class MonthlySummaryTest(unittest.TestCase):
+    ROWS = [
+        {"date": "2026-11-03", "note": "午饭", "amount": 35.0, "category": "餐饮"},
+        {"date": "2026-11-20", "note": "打车", "amount": 18.5, "category": "交通"},
+        {"date": "2026-12-01", "note": "房租", "amount": 1200.0, "category": "居住"},
+    ]
+
+    def test_specific_month(self):
+        month, count, total, by_cat = monthly_summary(self.ROWS, "2026-11")
+        self.assertEqual((month, count, total), ("2026-11", 2, 53.5))
+        self.assertEqual(by_cat, {"餐饮": 35.0, "交通": 18.5})
+
+    def test_empty_month(self):
+        self.assertEqual(monthly_summary(self.ROWS, "2026-10"),
+                         ("2026-10", 0, 0, {}))
+
+    def test_invalid_month_raises(self):
+        for bad in ("2026-13", "2026-1", "11", "abcd-ef"):
+            with self.assertRaises(ValueError):
+                monthly_summary(self.ROWS, bad)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""一句话记账：ledger.py "午饭 35" / ledger.py --month"""
+"""一句话记账：ledger.py "午饭 35" / ledger.py --month [YYYY-MM]"""
 import json, os, re, sys
 from collections import defaultdict
 from datetime import date
@@ -53,18 +53,36 @@ def parse(text):
     return {"date": date.today().isoformat(), "note": note or category,
             "amount": amount, "category": category}
 
+_MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+def monthly_summary(rows, month=None):
+    """汇总某个月（默认本月）：返回 (月份, 笔数, 合计, {分类: 合计})。"""
+    if month is None:
+        month = date.today().strftime("%Y-%m")
+    if not _MONTH_RE.match(month):
+        raise ValueError(f"月份格式应为 YYYY-MM，例如 2026-12，收到的是：{month}")
+    cur = [r for r in rows if r["date"].startswith(month)]
+    by_cat = defaultdict(float)
+    for r in cur:
+        by_cat[r["category"]] += r["amount"]
+    return month, len(cur), sum(r["amount"] for r in cur), dict(by_cat)
+
 def main(argv):
     rows = load()
     if argv and argv[0] == "--month":
-        month = date.today().strftime("%Y-%m")
-        cur = [r for r in rows if r["date"].startswith(month)]
-        by_cat = defaultdict(float)
-        for r in cur:
-            by_cat[r["category"]] += r["amount"]
-        print(f"{month} 共 {len(cur)} 笔，合计 ¥{sum(r['amount'] for r in cur):.2f}")
-        for cat, total in sorted(by_cat.items(), key=lambda x: -x[1]):
-            print(f"  {cat}: ¥{total:.2f}")
-        return
+        if len(argv) > 2:
+            print("用法：ledger.py --month [YYYY-MM]", file=sys.stderr)
+            return 2
+        try:
+            month, count, total, by_cat = monthly_summary(
+                rows, argv[1] if len(argv) == 2 else None)
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 2
+        print(f"{month} 共 {count} 笔，合计 ¥{total:.2f}")
+        for cat, cat_total in sorted(by_cat.items(), key=lambda x: -x[1]):
+            print(f"  {cat}: ¥{cat_total:.2f}")
+        return 0
     if not argv:
         print(__doc__)
         return
@@ -74,4 +92,4 @@ def main(argv):
     print(f"已记：{row['date']} {row['note']} ¥{row['amount']:.2f}（{row['category']}）")
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))
