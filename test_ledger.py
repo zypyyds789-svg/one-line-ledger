@@ -2,7 +2,7 @@
 """ledger.parse 的单元测试：python3 -m unittest test_ledger -v"""
 import unittest
 
-from ledger import monthly_summary, parse
+from ledger import monthly_summary, parse, recent_entries
 
 
 class ParseTest(unittest.TestCase):
@@ -65,6 +65,23 @@ class MonthlySummaryTest(unittest.TestCase):
         for bad in ("2026-13", "2026-1", "11", "abcd-ef"):
             with self.assertRaises(ValueError):
                 monthly_summary(self.ROWS, bad)
+
+
+class RecentEntriesTest(unittest.TestCase):
+    ROWS = MonthlySummaryTest.ROWS
+
+    def test_newest_first_with_limit(self):
+        entries = recent_entries(self.ROWS, 2)
+        self.assertEqual([r["note"] for r in entries], ["房租", "打车"])
+
+    def test_limit_larger_than_rows_and_empty(self):
+        self.assertEqual(len(recent_entries(self.ROWS, 99)), 3)
+        self.assertEqual(recent_entries([], 5), [])
+
+    def test_invalid_limit_raises(self):
+        for bad in (0, -1, "5", 1.5, True):
+            with self.assertRaises(ValueError):
+                recent_entries(self.ROWS, bad)
 
 
 if __name__ == "__main__":
