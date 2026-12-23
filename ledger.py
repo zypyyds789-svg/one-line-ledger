@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""一句话记账：ledger.py "午饭 35" / ledger.py --month [YYYY-MM]"""
+"""一句话记账：ledger.py "午饭 35" / ledger.py --list [N] / ledger.py --month [YYYY-MM]"""
 import json, os, re, sys
 from collections import defaultdict
 from datetime import date
@@ -53,6 +53,12 @@ def parse(text):
     return {"date": date.today().isoformat(), "note": note or category,
             "amount": amount, "category": category}
 
+def recent_entries(rows, limit=10):
+    """返回最近 limit 笔（新到旧）。limit 必须是正整数。"""
+    if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+        raise ValueError(f"条数应为正整数，例如 --list 5，收到的是：{limit}")
+    return list(reversed(rows[-limit:]))
+
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 def monthly_summary(rows, month=None):
@@ -69,6 +75,22 @@ def monthly_summary(rows, month=None):
 
 def main(argv):
     rows = load()
+    if argv and argv[0] == "--list":
+        if len(argv) > 2:
+            print("用法：ledger.py --list [N]", file=sys.stderr)
+            return 2
+        try:
+            limit = int(argv[1]) if len(argv) == 2 else 10
+            entries = recent_entries(rows, limit)
+        except ValueError:
+            print("条数应为正整数，例如：ledger.py --list 5", file=sys.stderr)
+            return 2
+        if not entries:
+            print("还没有记录。")
+            return 0
+        for r in entries:
+            print(f"{r['date']} {r['note']} ¥{r['amount']:.2f}（{r['category']}）")
+        return 0
     if argv and argv[0] == "--month":
         if len(argv) > 2:
             print("用法：ledger.py --month [YYYY-MM]", file=sys.stderr)
